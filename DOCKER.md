@@ -32,4 +32,5 @@ The web server runs without root, listens on port 8080, and Compose exposes it o
 
 ## Validation
 
-The authoring machine did not have Docker installed, so the image build and container startup need to be checked on a Docker-enabled machine. Application logic and Firestore rules have separate regression tests.
+GitHub Actions successfully built the Docker image, started the container, and checked HTTP responses for the website and its JavaScript modules. The authoring machine did not have Docker installed. Application logic checks passed; Firebase sign-in and shared-data interactions are separate from the container smoke test. Firestore rules have separate regression tests.
+
