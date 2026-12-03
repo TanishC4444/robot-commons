@@ -14,7 +14,7 @@ cd robot-commons
 docker compose up --build -d
 ```
 
-Open http://localhost:8080. Sign into GitHub as the repository owner when cloning this private repository. Stop with `docker compose down`. See [DOCKER.md](DOCKER.md) for explanations and troubleshooting.
+Open http://localhost:8080. Stop with `docker compose down`. See [DOCKER.md](DOCKER.md) for explanations and troubleshooting.
 
 ## Run without Docker
 
@@ -24,7 +24,7 @@ Use Node.js 20 or newer:
 npm start
 ```
 
-Open http://127.0.0.1:8788. No npm dependencies are needed to serve the site. Firebase sign-in and shared data require internet access.
+Open http://127.0.0.1:8080. No npm dependencies are needed to serve the site. Firebase sign-in and shared data require internet access.
 
 ## Features
 
