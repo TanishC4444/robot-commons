@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn(){ return request.auth != null; }
+  function owned(){ return signedIn() && request.resource.data.ownerId == request.auth.uid; }
+  function text(value, maximum){ return value is string && value.size() <= maximum; }
+  function envelope(){ return owned() && text(request.resource.data.author,150) && text(request.resource.data.createdAt,40); }
+  match /projects/{id} {
+   allow read: if true;
+   allow create: if envelope() && request.resource.data.id == id
+    && request.resource.data.keys().hasOnly(['id','ownerId','author','createdAt','title','description','site','version','category','environment','tags','dependencies','requirements','steps','limitations','repo','video','contributionType','goal','workspaceUrl','commit','environmentVersions','linkedNeedId','programType','sourceCode','sourceFilename','entrypoint','runtimeVersion','installCommand','runCommand','stopCommand','requirementsText','projectNotes','releaseUrl','projectUrl','license','initials','uses','helpful','changes','kind','color'])
+    && (!('sourceCode' in request.resource.data) || text(request.resource.data.sourceCode,80000))
+    && (!('projectNotes' in request.resource.data) || text(request.resource.data.projectNotes,12000))
+    && (!('programType' in request.resource.data) || request.resource.data.programType in ['Runtime program','Task program'])
+    && text(request.resource.data.title,100) && text(request.resource.data.description,1000)
+    && text(request.resource.data.limitations,2000) && request.resource.data.dependencies is list
+    && request.resource.data.dependencies.size() <= 50 && request.resource.data.steps is list
+    && request.resource.data.uses == 0 && request.resource.data.helpful == 0;
+   allow update, delete: if false;
+  }
+  match /ideas/{id} {
+   allow read: if true;
+   allow create: if envelope() && request.resource.data.id == id
+    && request.resource.data.keys().hasOnly(['id','ownerId','author','createdAt','title','why','context','capability','status','implementations','difficulty','demand'])
+    && (!('difficulty' in request.resource.data) || request.resource.data.difficulty in ['Unknown','Beginner','Intermediate','Advanced','Research'])
+    && (!('demand' in request.resource.data) || request.resource.data.demand in ['', '1', '2', '3', '4', '5'])
+    && text(request.resource.data.title,250) && text(request.resource.data.why,2000)
+    && text(request.resource.data.capability,500) && request.resource.data.implementations.size() == 0;
+   allow update, delete: if false;
+  }
+  match /reviews/{id} {
+   allow read: if true;
+   allow create: if envelope() && request.resource.data.id == id
+    && request.resource.data.keys().hasOnly(['id','projectId','text','outcome','ownerId','author','createdAt'])
+    && text(request.resource.data.text,2000) && request.resource.data.text.size()>0 && text(request.resource.data.projectId,100);
+   allow update, delete: if false;
+  }
+  match /assessments/{id} {
+   allow read: if true;
+   allow create: if envelope() && request.resource.data.id == id
+    && request.resource.data.keys().hasOnly(['id','projectId','usefulness','reproducibility','reason','ownerId','author','createdAt'])
+    && request.resource.data.usefulness is int && request.resource.data.usefulness >= 1 && request.resource.data.usefulness <= 5
+    && request.resource.data.reproducibility is int && request.resource.data.reproducibility >= 1 && request.resource.data.reproducibility <= 5
+    && text(request.resource.data.reason,2000);
+   allow update, delete: if false;
+  }
+  match /attempts/{id} {
+   allow read: if signedIn() && resource.data.ownerId == request.auth.uid;
+   allow create: if envelope() && request.resource.data.id == id
+    && request.resource.data.keys().hasOnly(['id','ownerId','author','createdAt','goal','projectId','environment','setting','outcome','agent','minutes','interactions','inputTokens','outputTokens','observation','support','nextGoal','video','revision'])
+    && text(request.resource.data.goal,250) && text(request.resource.data.observation,3000)
+    && text(request.resource.data.nextGoal,2000) && text(request.resource.data.support,2000);
+   allow update, delete: if false;
+  }
+  match /workspaces/{uid} {
+   allow read: if signedIn() && request.auth.uid == uid;
+   allow create, update: if signedIn() && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['bookmarks','joined','onboarding'])
+    && (!('bookmarks' in request.resource.data) || (request.resource.data.bookmarks is list && request.resource.data.bookmarks.size() <= 1000))
+    && (!('joined' in request.resource.data) || (request.resource.data.joined is list && request.resource.data.joined.size() <= 100))
+    && (!('onboarding' in request.resource.data) || (request.resource.data.onboarding is list && request.resource.data.onboarding.size() <= 5));
+   allow delete: if false;
+  }
+  match /reuses/{id} {
+   allow read: if signedIn() && resource.data.ownerId == request.auth.uid;
+   allow create: if owned() && id == request.auth.uid+'_'+request.resource.data.projectId
+    && request.resource.data.keys().hasOnly(['ownerId','projectId','createdAt']) && text(request.resource.data.projectId,100);
+   allow update, delete: if false;
+  }
+  function bountyExists(id){return exists(/databases/$(database)/documents/bounties/$(id));}
+  function bounty(id){return get(/databases/$(database)/documents/bounties/$(id)).data;}
+  function validProof(){return request.resource.data.keys().hasOnly(['id','ownerId','author','createdAt','bountyId','repo','revision','video','environment','projectId','summary','status','acceptedBy','acceptedAt'])
+   && text(request.resource.data.bountyId,100) && bountyExists(request.resource.data.bountyId)
+   && text(request.resource.data.repo,1000) && request.resource.data.repo.matches('https://github[.]com/[^/]+/[^/]+.*')
+   && text(request.resource.data.video,1000) && request.resource.data.video.matches('https://(www[.]|m[.])?(youtube[.]com/(watch[?]v=|shorts/|embed/|live/)|youtu[.]be/).+')
+   && text(request.resource.data.revision,150) && request.resource.data.revision.size()>0
+   && text(request.resource.data.summary,3000) && request.resource.data.summary.size()>0
+   && text(request.resource.data.projectId,100)
+   && request.resource.data.environment in ['Simulation','Physical robot']
+   && (bounty(request.resource.data.bountyId).environment == 'Either' || bounty(request.resource.data.bountyId).environment == request.resource.data.environment);}
+  match /bounties/{id} {
+   allow read: if true;
+   allow create: if envelope() && request.resource.data.id == id
+    && request.resource.data.keys().hasOnly(['id','ownerId','author','createdAt','title','description','criteria','difficulty','demandEstimate','points','environment','site','status'])
+    && text(request.resource.data.title,150) && request.resource.data.title.size()>0
+    && text(request.resource.data.description,2000) && text(request.resource.data.criteria,3000) && request.resource.data.criteria.size()>0
+    && request.resource.data.difficulty is int && request.resource.data.difficulty >= 1 && request.resource.data.difficulty <= 5
+    && request.resource.data.points is int && request.resource.data.points >= 1 && request.resource.data.points <= 1000
+    && request.resource.data.demandEstimate in ['Not estimated','A few members','Several members','Many members']
+    && request.resource.data.environment in ['Physical robot','Simulation','Either'] && text(request.resource.data.site,150)
+    && request.resource.data.status == 'Open';
+   allow update, delete: if false;
+  }
+  match /signals/{id} {
+   allow read: if true;
+   allow create, update: if owned() && request.resource.data.id == id
+    && id == request.auth.uid+'_'+request.resource.data.bountyId
+    && request.resource.data.keys().hasOnly(['id','ownerId','bountyId','interested','difficulty'])
+    && text(request.resource.data.bountyId,100)
+    && (bountyExists(request.resource.data.bountyId) || request.resource.data.bountyId in ['desk','route','reuse','recognition'])
+    && request.resource.data.interested is bool && request.resource.data.difficulty is int
+    && request.resource.data.difficulty >= 0 && request.resource.data.difficulty <= 5;
+   allow delete: if false;
+  }
+  match /proofs/{id} {
+   allow read: if true;
+   allow create: if envelope() && request.resource.data.id == id && validProof()
+    && id == request.auth.uid+'_'+request.resource.data.bountyId
+    && bounty(request.resource.data.bountyId).ownerId != request.auth.uid
+    && request.resource.data.status == 'Submitted'
+    && !('acceptedBy' in request.resource.data) && !('acceptedAt' in request.resource.data);
+   allow update: if signedIn() && resource.data.status == 'Submitted' && validProof() && (
+    (envelope() && resource.data.ownerId == request.auth.uid
+     && request.resource.data.id == resource.data.id && request.resource.data.bountyId == resource.data.bountyId
+     && request.resource.data.status == 'Submitted' && !('acceptedBy' in request.resource.data) && !('acceptedAt' in request.resource.data))
+    || (bounty(resource.data.bountyId).ownerId == request.auth.uid && resource.data.ownerId != request.auth.uid
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','acceptedBy','acceptedAt'])
+     && request.resource.data.status == 'Accepted' && request.resource.data.acceptedBy == request.auth.uid
+     && text(request.resource.data.acceptedAt,40))
+   );
+   allow delete: if false;
+  }
+  match /{document=**} { allow read, write: if false; }
+ }
+}

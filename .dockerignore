@@ -1,0 +1,8 @@
+.git
+.firebase
+.firebase-cli-state
+node_modules
+**/.DS_Store
+**/*debug.log
+robot-commons-demo.html
+tests

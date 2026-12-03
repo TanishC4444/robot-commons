@@ -1,0 +1,11 @@
+{
+  "name": "hrc-robot-commons",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check public/app.js && node --check public/store.js && node --check public/art.js && node --check public/data.js && node --check public/study.js && node --check public/p1.js && node --check public/programs.js",
+    "deploy": "firebase deploy --only hosting,firestore:rules",
+    "test": "node tests/logic.cjs"
+  }
+}
